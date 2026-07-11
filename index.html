@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>quantum-audit — Is your project quantum-safe?</title>
+  <meta name="description" content="Scan your npm project for cryptographic primitives vulnerable to quantum attack. Get a 0-100 readiness score in seconds." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --border: #1e1e2e;
+      --text: #e2e2f0;
+      --muted: #6b6b8a;
+      --critical: #ff4d6d;
+      --medium: #ffd166;
+      --safe: #06d6a0;
+      --accent: #7b61ff;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Inter', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* NAV */
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(10,10,15,0.95);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+    }
+
+    .nav-logo {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      transition: color 0.15s;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    /* HERO */
+    .hero {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 5rem 2rem 3rem;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 2px;
+      padding: 0.2rem 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-family: var(--mono);
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.25rem;
+    }
+
+    h1 span { color: var(--critical); }
+
+    .hero-sub {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 520px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.7;
+    }
+
+    /* TERMINAL */
+    .terminal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      max-width: 620px;
+      margin: 0 auto 2rem;
+      text-align: left;
+    }
+
+    .terminal-bar {
+      background: #1a1a28;
+      padding: 0.6rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .dot-red { background: #ff5f57; }
+    .dot-yellow { background: #febc2e; }
+    .dot-green { background: #28c840; }
+
+    .terminal-body {
+      padding: 1.25rem 1.5rem;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.9;
+    }
+
+    .t-prompt { color: var(--accent); }
+    .t-cmd { color: var(--text); }
+    .t-divider { color: var(--muted); }
+    .t-label { color: var(--text); font-weight: 700; }
+    .t-score { color: var(--safe); font-weight: 700; }
+    .t-grade { color: var(--medium); }
+    .t-critical { color: var(--critical); }
+    .t-medium { color: var(--medium); }
+    .t-dim { color: var(--muted); }
+
+    /* INSTALL CMD */
+    .install-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 3rem;
+      flex-wrap: wrap;
+    }
+
+    .install-cmd {
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.6rem 1.25rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s;
+      position: relative;
+    }
+
+    .install-cmd:hover { border-color: var(--accent); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 0.6rem 1.25rem;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: opacity 0.15s;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+    /* FINDINGS SECTION */
+    .section {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 4rem 2rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--accent);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    h2 {
+      font-family: var(--mono);
+      font-size: clamp(1.2rem, 3vw, 1.6rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      max-width: 480px;
+      margin-bottom: 2.5rem;
+      font-size: 0.95rem;
+    }
+
+    /* FINDINGS TABLE */
+    .findings {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .finding-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+
+    .finding-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 0.15rem 0.5rem;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .badge-critical { background: rgba(255,77,109,0.15); color: var(--critical); border: 1px solid rgba(255,77,109,0.3); }
+    .badge-medium { background: rgba(255,209,102,0.12); color: var(--medium); border: 1px solid rgba(255,209,102,0.3); }
+    .badge-safe { background: rgba(6,214,160,0.1); color: var(--safe); border: 1px solid rgba(6,214,160,0.3); }
+
+    .finding-pkg { color: var(--text); flex: 1; }
+    .finding-algo { color: var(--muted); font-size: 0.72rem; }
+
+    /* SCORE GRADES */
+    .grades {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.75rem;
+      margin-top: 2rem;
+    }
+
+    .grade-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .grade-letter {
+      font-family: var(--mono);
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .grade-range {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .grade-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* HOW IT WORKS */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.5rem;
+    }
+
+    .step-num {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      margin-bottom: 0.75rem;
+    }
+
+    .step h3 {
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .step p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* CTA */
+    .cta {
+      text-align: center;
+      padding: 5rem 2rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .cta h2 { margin-bottom: 0.75rem; }
+    .cta p { color: var(--muted); margin-bottom: 2rem; font-size: 0.95rem; }
+
+    .cta-btns {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    footer p {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+
+    .footer-links {
+      display: flex;
+      gap: 1.5rem;
+      list-style: none;
+    }
+
+    .footer-links a {
+      font-size: 0.8rem;
+    }
+
+    /* COPY TOAST */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      padding: 0.5rem 1.25rem;
+      border-radius: 4px;
+      transition: transform 0.25s;
+      z-index: 200;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 600px) {
+      nav { padding: 1rem; }
+      .nav-links { gap: 1rem; }
+      .hero { padding: 3rem 1rem 2rem; }
+      .section { padding: 3rem 1rem; }
+      footer { flex-direction: column; align-items: flex-start; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo">quantum-audit</a>
+  <ul class="nav-links">
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#scoring">Scoring</a></li>
+    <li><a href="https://github.com/takundanashebmuchena-pixel/quantum-audit" target="_blank">GitHub</a></li>
+    <li><a href="https://www.npmjs.com/package/quantum-audit" target="_blank">npm</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">v0.2.2 — now on npm</div>
+  <h1>Is your project<br/><span>quantum-safe?</span></h1>
+  <p class="hero-sub">Shor's algorithm breaks ECDSA, RSA, and secp256k1 completely. Scan your npm dependencies and source code for quantum-vulnerable cryptography in seconds.</p>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+    </div>
+    <div class="terminal-body">
+      <div><span class="t-prompt">$</span> <span class="t-cmd">npx quantum-audit .</span></div>
+      <div>&nbsp;</div>
+      <div><span class="t-label">Quantum Audit — my-dapp</span></div>
+      <div><span class="t-divider">────────────────────────────────────────</span></div>
+      <div><span class="t-label">Score: </span><span class="t-score">60/100</span></div>
+      <div><span class="t-label">Grade: </span><span class="t-grade">C — Moderate Exposure</span></div>
+      <div>&nbsp;</div>
+      <div><span class="t-label">Findings:</span></div>
+      <div><span class="t-critical">[CRITICAL]</span> ECDSA (secp256k1) — package.json</div>
+      <div><span class="t-medium">[MEDIUM]</span>&nbsp;&nbsp; SHA-256 — src/utils/hash.js:14</div>
+      <div>&nbsp;</div>
+      <div class="t-dim">Critical findings rely on RSA/ECDSA, broken by Shor's algorithm.</div>
+    </div>
+  </div>
+
+  <div class="install-box">
+    <div class="install-cmd" onclick="copyCmd(this)" title="Click to copy">
+      npx quantum-audit .
+    </div>
+    <a href="https://github.com/takundanashebmuchena-pixel/quantum-audit" class="btn btn-ghost" target="_blank">View on GitHub</a>
+  </div>
+</section>
+
+<!-- FINDINGS -->
+<section class="section" id="findings">
+  <div class="section-label">What it detects</div>
+  <h2>Top blockchain packages — all flagged</h2>
+  <p class="section-sub">Every major Ethereum and Bitcoin npm package relies on ECDSA/secp256k1. None have a post-quantum migration path documented.</p>
+
+  <div class="findings">
+    <div class="finding-row">
+      <span class="finding-badge badge-critical">CRITICAL</span>
+      <span class="finding-pkg">ethers</span>
+      <span class="finding-algo">ECDSA (secp256k1) signing</span>
+    </div>
+    <div class="finding-row">
+      <span class="finding-badge badge-critical">CRITICAL</span>
+      <span class="finding-pkg">web3</span>
+      <span class="finding-algo">ECDSA (secp256k1) signing</span>
+    </div>
+    <div class="finding-row">
+      <span class="finding-badge badge-critical">CRITICAL</span>
+      <span class="finding-pkg">elliptic</span>
+      <span class="finding-algo">ECDSA (secp256k1 / p256)</span>
+    </div>
+    <div class="finding-row">
+      <span class="finding-badge badge-critical">CRITICAL</span>
+      <span class="finding-pkg">bitcoinjs-lib</span>
+      <span class="finding-algo">ECDSA (secp256k1)</span>
+    </div>
+    <div class="finding-row">
+      <span class="finding-badge badge-critical">CRITICAL</span>
+      <span class="finding-pkg">node-rsa</span>
+      <span class="finding-algo">RSA — broken by Shor's algorithm</span>
+    </div>
+    <div class="finding-row">
+      <span class="finding-badge badge-medium">MEDIUM</span>
+      <span class="finding-pkg">crypto-js</span>
+      <span class="finding-algo">AES-128 / SHA-256 — weakened by Grover's</span>
+    </div>
+    <div class="finding-row">
+      <span class="finding-badge badge-safe">SAFE</span>
+      <span class="finding-pkg">@noble/post-quantum</span>
+      <span class="finding-algo">Kyber / Dilithium / SPHINCS+</span>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <div class="section-label">How it works</div>
+  <h2>Two scanning layers</h2>
+  <p class="section-sub">Catches vulnerable crypto at the dependency level and in your source code directly.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">LAYER 01</div>
+      <h3>Dependency scan</h3>
+      <p>Maps your package.json against a curated database of 20+ crypto libraries and their underlying algorithms. Instant results, no source required.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">LAYER 02</div>
+      <h3>AST source scan</h3>
+      <p>Walks your JS/TS source via Babel AST to catch direct node:crypto calls — <code>createSign('RSA-SHA256')</code>, <code>generateKeyPairSync('ec')</code> — that dependency scanning misses.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">CI READY</div>
+      <h3>Exit codes for pipelines</h3>
+      <p>Exits non-zero on critical findings. Drop <code>npx quantum-audit .</code> into any CI pipeline to gate on quantum exposure automatically.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SCORING -->
+<section class="section" id="scoring">
+  <div class="section-label">Scoring</div>
+  <h2>0–100 quantum readiness score</h2>
+  <p class="section-sub">Critical findings (broken by Shor's algorithm) are weighted heavily. Medium findings (weakened by Grover's) reduce the score proportionally.</p>
+
+  <div class="grades">
+    <div class="grade-card">
+      <div class="grade-letter" style="color:var(--safe)">A</div>
+      <div class="grade-range">90–100</div>
+      <div class="grade-label">Quantum Ready</div>
+    </div>
+    <div class="grade-card">
+      <div class="grade-letter" style="color:#a8d8a8">B</div>
+      <div class="grade-range">70–89</div>
+      <div class="grade-label">Low Exposure</div>
+    </div>
+    <div class="grade-card">
+      <div class="grade-letter" style="color:var(--medium)">C</div>
+      <div class="grade-range">40–69</div>
+      <div class="grade-label">Moderate Exposure</div>
+    </div>
+    <div class="grade-card">
+      <div class="grade-letter" style="color:#ff9f43">D</div>
+      <div class="grade-range">15–39</div>
+      <div class="grade-label">High Exposure</div>
+    </div>
+    <div class="grade-card">
+      <div class="grade-letter" style="color:var(--critical)">F</div>
+      <div class="grade-range">0–14</div>
+      <div class="grade-label">Critical Exposure</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <h2>Scan your project now</h2>
+  <p>Takes 10 seconds. No account required.</p>
+  <div class="cta-btns">
+    <div class="install-cmd" onclick="copyCmd(this)" style="font-size:1rem;padding:0.75rem 1.5rem;">
+      npx quantum-audit .
+    </div>
+    <a href="https://dev.to/takundanashebmuchena-pixel/i-scanned-200-blockchain-npm-packages-for-quantum-vulnerable-cryptography-heres-what-i-found" class="btn btn-ghost" target="_blank">Read the writeup</a>
+  </div>
+</section>
+
+<footer>
+  <p>quantum-audit by <a href="https://github.com/takundanashebmuchena-pixel" target="_blank">takundanashebmuchena-pixel</a></p>
+  <ul class="footer-links">
+    <li><a href="https://www.npmjs.com/package/quantum-audit" target="_blank">npm</a></li>
+    <li><a href="https://github.com/takundanashebmuchena-pixel/quantum-audit" target="_blank">GitHub</a></li>
+    <li><a href="https://chain-audit.netlify.app" target="_blank">Chain Audit</a></li>
+  </ul>
+</footer>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+  function copyCmd(el) {
+    const text = el.textContent.trim();
+    navigator.clipboard.writeText(text).then(() => {
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    });
+  }
+</script>
+
+</body>
+</html>
