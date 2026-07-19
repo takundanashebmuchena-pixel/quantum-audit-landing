@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -432,7 +432,7 @@
 
 <!-- HERO -->
 <section class="hero">
-  <div class="hero-badge">v0.2.3— now on npm</div>
+  <div class="hero-badge">v0.2.3 — now on npm</div>
   <h1>Is your project<br/><span>quantum-safe?</span></h1>
   <p class="hero-sub">Shor's algorithm breaks ECDSA, RSA, and secp256k1 completely. Scan your npm dependencies and source code for quantum-vulnerable cryptography in seconds.</p>
 
@@ -450,9 +450,16 @@
       <div><span class="t-label">Score: </span><span class="t-score">60/100</span></div>
       <div><span class="t-label">Grade: </span><span class="t-grade">C — Moderate Exposure</span></div>
       <div>&nbsp;</div>
-      <div><span class="t-label">Findings:</span></div>
+      <div><span class="t-label">Findings (2 critical, 1 medium):</span></div>
+      <div>&nbsp;</div>
       <div><span class="t-critical">[CRITICAL]</span> ECDSA (secp256k1) — package.json</div>
+      <div><span class="t-dim">&nbsp;&nbsp;↳ Migration: Replace with @noble/post-quantum (Dilithium)</span></div>
+      <div>&nbsp;</div>
+      <div><span class="t-critical">[CRITICAL]</span> BLS12-381 — package.json</div>
+      <div><span class="t-dim">&nbsp;&nbsp;↳ Migration: Pairing-based crypto broken by quantum</span></div>
+      <div>&nbsp;</div>
       <div><span class="t-medium">[MEDIUM]</span>&nbsp;&nbsp; SHA-256 — src/utils/hash.js:14</div>
+      <div><span class="t-dim">&nbsp;&nbsp;↳ Migration: Consider SHA-3 for stronger resistance</span></div>
       <div>&nbsp;</div>
       <div class="t-dim">Critical findings rely on RSA/ECDSA, broken by Shor's algorithm.</div>
     </div>
@@ -504,6 +511,16 @@
       <span class="finding-algo">AES-128 / SHA-256 — weakened by Grover's</span>
     </div>
     <div class="finding-row">
+      <span class="finding-badge badge-critical">CRITICAL</span>
+      <span class="finding-pkg">@noble/bls12-381</span>
+      <span class="finding-algo">BLS12-381 (pairing-based) — broken by quantum</span>
+    </div>
+    <div class="finding-row">
+      <span class="finding-badge badge-critical">CRITICAL</span>
+      <span class="finding-pkg">jsonwebtoken</span>
+      <span class="finding-algo">RSA / ECDSA (JWT signing)</span>
+    </div>
+    <div class="finding-row">
       <span class="finding-badge badge-safe">SAFE</span>
       <span class="finding-pkg">@noble/post-quantum</span>
       <span class="finding-algo">Kyber / Dilithium / SPHINCS+</span>
@@ -531,7 +548,17 @@
     <div class="step">
       <div class="step-num">CI READY</div>
       <h3>Exit codes for pipelines</h3>
-      <p>Exits non-zero on critical findings. Drop <code>npx quantum-audit .</code> into any CI pipeline to gate on quantum exposure automatically.</p>
+      <p>Exits non-zero on critical findings. Use <code>--threshold=70</code> to set a custom score gate. <code>--ignore=ethers</code> to skip specific packages.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">HYBRID MODE</div>
+      <h3>Mid-transition support</h3>
+      <p>If a post-quantum library is detected alongside vulnerable classical crypto — critical penalties are reduced by 50%. Two or more PQC libraries earns a +10 score bonus.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">REPORTS</div>
+      <h3>HTML and CSV export</h3>
+      <p>Use <code>--html</code> to generate a full HTML report or <code>--csv</code> to export findings to a spreadsheet. <code>--json</code> for CI integration.</p>
     </div>
   </div>
 </section>
